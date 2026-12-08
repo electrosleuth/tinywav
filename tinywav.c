@@ -173,6 +173,72 @@ int tinywav_read_f(TinyWav *tw, void *data, int len) {
   return len;
 }
 
+int tinywav_read_i(TinyWav *tw, void *data, int len) {
+  switch (tw->sampFmt) {
+    case TW_INT16: {
+      int16_t *interleaved_data = (int16_t *) alloca(tw->numChannels*len*sizeof(int16_t));
+      size_t samples_read = fread(interleaved_data, sizeof(int16_t), tw->numChannels*len, tw->f);
+      int valid_len = (int) samples_read / tw->numChannels;
+      switch (tw->chanFmt) {
+        case TW_INTERLEAVED: { // channel buffer is interleaved e.g. [LRLRLRLR]
+          for (int pos = 0; pos < tw->numChannels * valid_len; pos++) {
+            ((int16_t *) data)[pos] = interleaved_data[pos];
+          }
+          return valid_len;
+        }
+        case TW_INLINE: { // channel buffer is inlined e.g. [LLLLRRRR]
+          for (int i = 0, pos = 0; i < tw->numChannels; i++) {
+            for (int j = i; j < valid_len * tw->numChannels; j += tw->numChannels, ++pos) {
+              ((int16_t *) data)[pos] = interleaved_data[j];
+            }
+          }
+          return valid_len;
+        }
+        case TW_SPLIT: { // channel buffer is split e.g. [[LLLL],[RRRR]]
+          for (int i = 0, pos = 0; i < tw->numChannels; i++) {
+            for (int j = 0; j < valid_len; j++, ++pos) {
+              ((int16_t **) data)[i][j] = interleaved_data[j*tw->numChannels + i];
+            }
+          }
+          return valid_len;
+        }
+        default: return 0;
+      }
+    }
+    case TW_FLOAT32: {
+      float *interleaved_data = (float *) alloca(tw->numChannels*len*sizeof(float));
+      size_t samples_read = fread(interleaved_data, sizeof(float), tw->numChannels*len, tw->f);
+      int valid_len = (int) samples_read / tw->numChannels;
+      switch (tw->chanFmt) {
+        case TW_INTERLEAVED: { // channel buffer is interleaved e.g. [LRLRLRLR]
+          memcpy(data, interleaved_data, tw->numChannels*valid_len*sizeof(float));
+          return valid_len;
+        }
+        case TW_INLINE: { // channel buffer is inlined e.g. [LLLLRRRR]
+          for (int i = 0, pos = 0; i < tw->numChannels; i++) {
+            for (int j = i; j < valid_len * tw->numChannels; j += tw->numChannels, ++pos) {
+              ((float *) data)[pos] = interleaved_data[j];
+            }
+          }
+          return valid_len;
+        }
+        case TW_SPLIT: { // channel buffer is split e.g. [[LLLL],[RRRR]]
+          for (int i = 0, pos = 0; i < tw->numChannels; i++) {
+            for (int j = 0; j < valid_len; j++, ++pos) {
+              ((float **) data)[i][j] = interleaved_data[j*tw->numChannels + i];
+            }
+          }
+          return valid_len;
+        }
+        default: return 0;
+      }
+    }
+    default: return 0;
+  }
+
+  return len;
+}
+
 void tinywav_close_read(TinyWav *tw) {
   fclose(tw->f);
   tw->f = NULL;
@@ -216,36 +282,36 @@ int tinywav_write_f(TinyWav *tw, void *f, int len) {
       return (int) samples_written / tw->numChannels;
     }
     case TW_FLOAT32: {
-      float *z = (float *) alloca(tw->numChannels*len*sizeof(float));
+      // float *z = (float *) alloca(tw->numChannels*len*sizeof(float));
       switch (tw->chanFmt) {
         case TW_INTERLEAVED: {
           tw->totalFramesReadWritten += len;
           return (int) fwrite(f, sizeof(float), tw->numChannels*len, tw->f) / tw->numChannels;
         }
-        case TW_INLINE: {
-          const float *const x = (const float *const) f;
-          for (int i = 0, k = 0; i < len; ++i) {
-            for (int j = 0; j < tw->numChannels; ++j) {
-              z[k++] = x[j*len+i];
-            }
-          }
-          break;
-        }
-        case TW_SPLIT: {
-          const float **const x = (const float **const) f;
-          for (int i = 0, k = 0; i < len; ++i) {
-            for (int j = 0; j < tw->numChannels; ++j) {
-              z[k++] = x[j][i];
-            }
-          }
-          break;
-        }
+        // case TW_INLINE: {
+        //   const float *const x = (const float *const) f;
+        //   for (int i = 0, k = 0; i < len; ++i) {
+        //     for (int j = 0; j < tw->numChannels; ++j) {
+        //       z[k++] = x[j*len+i];
+        //     }
+        //   }
+        //   break;
+        // }
+        // case TW_SPLIT: {
+        //   const float **const x = (const float **const) f;
+        //   for (int i = 0, k = 0; i < len; ++i) {
+        //     for (int j = 0; j < tw->numChannels; ++j) {
+        //       z[k++] = x[j][i];
+        //     }
+        //   }
+        //   break;
+        // }
         default: return 0;
       }
 
-      tw->totalFramesReadWritten += len;
-      size_t samples_written = fwrite(z, sizeof(float), tw->numChannels*len, tw->f);
-      return (int) samples_written / tw->numChannels;
+      // tw->totalFramesReadWritten += len;
+      // size_t samples_written = fwrite(z, sizeof(float), tw->numChannels*len, tw->f);
+      // return (int) samples_written / tw->numChannels;
     }
     default: return 0;
   }

@@ -104,6 +104,8 @@ int tinywav_open_read(TinyWav *tw, const char *path, TinyWavChannelFormat chanFm
  */
 int tinywav_read_f(TinyWav *tw, void *data, int len);
 
+int tinywav_read_i(TinyWav *tw, void *data, int len);
+
 /** Stop reading the file. The Tinywav struct is now invalid. */
 void tinywav_close_read(TinyWav *tw);
 
