@@ -203,7 +203,7 @@ int tinywav_write_f(TinyWav *tw, void *f, int len) {
           const float **const x = (const float **const) f;
           for (int i = 0, k = 0; i < len; ++i) {
             for (int j = 0; j < tw->numChannels; ++j) {
-              z[k++] = (int16_t) (x[j][i] * (float) INT16_MAX);
+              z[k++] = x[j][i] * (float) INT16_MAX;
             }
           }
           break;
@@ -212,7 +212,7 @@ int tinywav_write_f(TinyWav *tw, void *f, int len) {
       }
 
       tw->totalFramesReadWritten += len;
-      size_t samples_written = fwrite(z, sizeof(int16_t), tw->numChannels*len, tw->f);
+      size_t samples_written = fwrite(z, sizeof(float), tw->numChannels*len, tw->f);
       return (int) samples_written / tw->numChannels;
     }
     case TW_FLOAT32: {
@@ -220,7 +220,7 @@ int tinywav_write_f(TinyWav *tw, void *f, int len) {
       switch (tw->chanFmt) {
         case TW_INTERLEAVED: {
           tw->totalFramesReadWritten += len;
-          return (int) fwrite(f, sizeof(float), tw->numChannels*len, tw->f);
+          return (int) fwrite(f, sizeof(float), tw->numChannels*len, tw->f) / tw->numChannels;
         }
         case TW_INLINE: {
           const float *const x = (const float *const) f;
@@ -247,6 +247,83 @@ int tinywav_write_f(TinyWav *tw, void *f, int len) {
       size_t samples_written = fwrite(z, sizeof(float), tw->numChannels*len, tw->f);
       return (int) samples_written / tw->numChannels;
     }
+    default: return 0;
+  }
+}
+
+int tinywav_write_i(TinyWav *tw, void *f, int len) {
+  switch (tw->sampFmt) {
+    case TW_INT16: {
+      // int16_t *z = (int16_t *) alloca(tw->numChannels*len*sizeof(int16_t));
+      switch (tw->chanFmt) {
+        case TW_INTERLEAVED: {
+          const int16_t *const x = (const int16_t *const) f;
+          tw->totalFramesReadWritten += len;
+          size_t samples_written = fwrite(x, sizeof(int16_t), tw->numChannels*len, tw->f);
+          return (int) samples_written / tw->numChannels;
+          // for (int i = 0; i < tw->numChannels*len; ++i) {
+          //   z[i] = x[i];
+          // }
+          // break;
+        }
+        // case TW_INLINE: {
+        //   const int16_t *const x = (const int16_t *const) f;
+        //   for (int i = 0, k = 0; i < len; ++i) {
+        //     for (int j = 0; j < tw->numChannels; ++j) {
+        //       z[k++] = x[j*len+i];
+        //     }
+        //   }
+        //   break;
+        // }
+        // case TW_SPLIT: {
+        //   const int16_t **const x = (const int16_t **const) f;
+        //   for (int i = 0, k = 0; i < len; ++i) {
+        //     for (int j = 0; j < tw->numChannels; ++j) {
+        //       z[k++] = x[j][i];
+        //     }
+        //   }
+        //   break;
+        // }
+        default: return 0;
+      }
+
+      // tw->totalFramesReadWritten += len;
+      // size_t samples_written = fwrite(z, sizeof(int16_t), tw->numChannels*len, tw->f);
+      // return (int) samples_written / tw->numChannels;
+      return 0;
+    }
+    // case TW_FLOAT32: {
+    //   float *z = (float *) alloca(tw->numChannels*len*sizeof(float));
+    //   switch (tw->chanFmt) {
+    //     case TW_INTERLEAVED: {
+    //       tw->totalFramesReadWritten += len;
+    //       return (int) fwrite(f, sizeof(float), tw->numChannels*len, tw->f);
+    //     }
+    //     case TW_INLINE: {
+    //       const float *const x = (const float *const) f;
+    //       for (int i = 0, k = 0; i < len; ++i) {
+    //         for (int j = 0; j < tw->numChannels; ++j) {
+    //           z[k++] = x[j*len+i];
+    //         }
+    //       }
+    //       break;
+    //     }
+    //     case TW_SPLIT: {
+    //       const float **const x = (const float **const) f;
+    //       for (int i = 0, k = 0; i < len; ++i) {
+    //         for (int j = 0; j < tw->numChannels; ++j) {
+    //           z[k++] = x[j][i];
+    //         }
+    //       }
+    //       break;
+    //     }
+    //     default: return 0;
+    //   }
+
+    //   tw->totalFramesReadWritten += len;
+    //   size_t samples_written = fwrite(z, sizeof(float), tw->numChannels*len, tw->f);
+    //   return (int) samples_written / tw->numChannels;
+    // }
     default: return 0;
   }
 }

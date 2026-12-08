@@ -108,7 +108,7 @@ int tinywav_read_f(TinyWav *tw, void *data, int len);
 void tinywav_close_read(TinyWav *tw);
 
 /**
- * Write sample data to file.
+ * Write float sample data to file.
  *
  * @param tw   The TinyWav structure which has already been prepared.
  * @param f    A pointer to the sample data to write.
@@ -117,6 +117,17 @@ void tinywav_close_read(TinyWav *tw);
  * @return The number of frames (samples per channel) written to file.
  */
 int tinywav_write_f(TinyWav *tw, void *f, int len);
+
+/**
+ * Write int16 sample data to file.
+ *
+ * @param tw   The TinyWav structure which has already been prepared.
+ * @param i    A pointer to the sample data to write.
+ * @param len  The number of frames to write.
+ *
+ * @return The number of frames (samples per channel) written to file.
+ */
+int tinywav_write_i(TinyWav *tw, void *i, int len);
 
 /** Stop writing to the file. The Tinywav struct is now invalid. */
 void tinywav_close_write(TinyWav *tw);
